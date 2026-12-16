@@ -194,6 +194,60 @@ class LiveStatsAndModelLibraryContractTests(unittest.TestCase):
         for needle in ("model_records", "model_selection", "THOR_SELECTED_KIND", "_available", "sync_models"):
             self.assertIn(needle, registry)
 
+    def test_model_library_shows_model_paths_and_copy_action(self):
+        page = _read(FRONTEND / "pages" / "admin-model.ts")
+        for needle in (
+            'import { copyText } from "../core/clipboard.js"',
+            'header: "路径"',
+            "model-path-cell",
+            "model-path-value",
+            "copyText(row.path)",
+            "模型所在目录",
+        ):
+            self.assertIn(needle, page)
+        compiled = _read(STATIC_UI / "pages" / "admin-model.js")
+        for needle in ("model-path-value", "copyText(row.path)", "模型所在目录"):
+            self.assertIn(needle, compiled)
+        css = _read(FRONTEND / "styles" / "app.css")
+        for needle in (".model-path-col", ".model-path-cell", ".model-path-value", ".model-path-copy"):
+            self.assertIn(needle, css)
+
+    def test_settings_page_groups_items_into_tabbed_sections(self):
+        page = _read(FRONTEND / "pages" / "settings.ts")
+        for needle in (
+            "interface SettingsSection",
+            '"settings-layout"',
+            '"settings-nav"',
+            "role: \"tablist\"",
+            '"settings-panel"',
+            '"settings-section-head"',
+            '"settings-section-cards"',
+            '"settings-subgroup"',
+            '"对话与生成"',
+            '"外观与品牌"',
+            '"账号与安全"',
+            '"站点与功能"',
+            "history.replaceState",
+            '"ArrowDown"',
+            '"Home"',
+        ):
+            self.assertIn(needle, page)
+        self.assertNotIn("root.appendChild(generationCard)", page)
+        compiled = _read(STATIC_UI / "pages" / "settings.js")
+        for needle in ("settings-layout", "settings-nav-btn", "对话与生成", "外观与品牌", "账号与安全", "站点与功能"):
+            self.assertIn(needle, compiled)
+        css = _read(FRONTEND / "styles" / "app.css")
+        for needle in (
+            ".settings-layout",
+            ".settings-nav",
+            ".settings-nav-btn",
+            ".settings-panel",
+            ".settings-section-head",
+            ".settings-subgroup",
+            ".settings-subgroup + .settings-subgroup",
+        ):
+            self.assertIn(needle, css)
+
 
 class AuthLayoutAndBrandContractTests(unittest.TestCase):
     def test_auth_modal_owns_box_sizing_and_fluid_mobile_width(self):

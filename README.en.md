@@ -536,9 +536,15 @@ The unpacked package includes a top-level `install.sh`; on the target board run
   `/zeekr_data/thor-llm/config/engine.env`, mirrored into the selected model's `profile_json.runtime`
   and `config/model.env`, followed by an engine restart.
 - The admin model library (`frontend/src/pages/admin-model.ts`) shows engine badges (`Pico NVFP4` /
-  `llama.cpp GGUF`) and engine descriptions, keeps polling `/api/ui/model` up to 240 seconds after
-  selection, and lists `/zeekr_map/models`, `/zeekr_data/models` and `/zeekr_data/pico-models` in
-  its empty state; profile parameters are written by the backend, not assembled by the frontend.
+  `llama.cpp GGUF`), engine descriptions and each model's on-disk path with a copy-path action,
+  keeps polling `/api/ui/model` up to 240 seconds after selection, and lists `/zeekr_map/models`,
+  `/zeekr_data/models` and `/zeekr_data/pico-models` in its empty state; profile parameters are
+  written by the backend, not assembled by the frontend.
+- Dashboard `#/settings` is split into a left category nav and right panel sections:
+  "对话与生成" (engine, upstream providers, generation parameters with Prompt/Presets, Sampling,
+  Output/Stop words and Thinking subgroups), "外观与品牌" (theme and branding), "账号与安全"
+  (identity, password, logout) and admin-only "站点与功能" (registration, docs, test and API
+  switches). Sections deep-link via `#/settings?section=...` and support keyboard navigation.
 - Component boundaries and hardware-portability conventions are documented in
   [`docs/components.md`](docs/components.md).
 

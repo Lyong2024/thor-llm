@@ -1,5 +1,5 @@
 import { api } from "../core/api.js";
-import { el } from "../core/dom.js";
+import { el, icon, type IconName } from "../core/dom.js";
 import { can } from "../core/store.js";
 import { effectiveTheme, toggleTheme } from "../core/theme.js";
 import type { Ctx } from "../core/types.js";
@@ -16,6 +16,14 @@ interface Provider {
     enabled: boolean;
     has_key: boolean;
     builtin: boolean;
+}
+
+interface SettingsSection {
+    id: string;
+    label: string;
+    description: string;
+    icon: IconName;
+    cards: HTMLElement[];
 }
 interface AdminConfig {
     site_name: string;
@@ -367,7 +375,7 @@ export async function render(ctx: Ctx): Promise<HTMLElement> {
     const root = el("div", { className: "stack" });
     root.appendChild(pageHeader({
         title: "设置",
-        description: "管理账号密码、外观与站点配置。",
+        description: "按类别管理对话与生成、外观与品牌、账号安全及站点功能。",
     }));
     const passwordCard = (() => {
         const currentField = input({
@@ -495,7 +503,7 @@ export async function render(ctx: Ctx): Promise<HTMLElement> {
         }))),
     });
     const providerCards = (() => {
-        const wrap = el("div", { className: "grid grid-2" });
+        const cards: HTMLElement[] = [];
         const list = providerList;
         if (can("settings.write")) {
             const current = typeof chatSettings?.provider_id === "number" ? chatSettings.provider_id : 0;
@@ -533,7 +541,7 @@ export async function render(ctx: Ctx): Promise<HTMLElement> {
                     }
                 })();
             });
-            wrap.appendChild(card({
+            cards.push(card({
                 title: "对话引擎",
                 subtitle: "选择新对话默认调用的 OpenAI 兼容端点。",
                 body: el("div", { className: "form-grid" }, picker, el("div", { className: "row" }, save)),
@@ -625,13 +633,13 @@ export async function render(ctx: Ctx): Promise<HTMLElement> {
                     }
                 })();
             });
-            wrap.appendChild(card({
+            cards.push(card({
                 title: "上游 provider",
                 subtitle: "任意 OpenAI 兼容端点，管理员可增删。",
-                body: el("div", { className: "form-grid" }, name, baseUrl, pair2(model, apiKey), el("div", { className: "row" }, save), rows),
+                body: el("div", { className: "form-grid" }, name, baseUrl, pair2(model, apiKey), el("div", { className: "row" }, save), el("div", { className: "settings-subgroup" }, el("h4", { className: "settings-subgroup-title", text: "已添加的上游" }), rows)),
             }));
         }
-        return wrap;
+        return cards;
     })();
     function pair2(a: HTMLElement, b: HTMLElement): HTMLElement {
         return el("div", { className: "grid grid-2" }, a, b);
@@ -864,42 +872,75 @@ export async function render(ctx: Ctx): Promise<HTMLElement> {
         return card({
             title: "生成参数",
             subtitle: "对话与本地模型的采样设置，保存后下一条消息生效。",
-            body: el("div", { className: "form-grid" }, el("div", { className: "preset-row", text: "预设" }), presetRow, el("label", { className: "field" }, el("span", { className: "field-label", text: "系统提示" }), systemPrompt), pair(temperature, topP), triple(topK, minP, repeatPenalty), triple(repeatLastN, maxTokens, seed), pair(presence, frequency), pair(effort, thinking), el("div", { className: "field" }, el("span", { className: "field-label", text: "停止词" }), stopList, el("div", { className: "row" }, stopInput, button({ label: "添加", onClick: addStop }))), el("div", { className: "row" }, saveButton)),
+            body: el(
+                "div",
+                { className: "form-grid" },
+                el(
+                    "div",
+                    { className: "settings-subgroup" },
+                    el("h4", { className: "settings-subgroup-title", text: "提示词与预设" }),
+                    el("label", { className: "field" }, el("span", { className: "field-label", text: "系统提示" }), systemPrompt),
+                    el("div", { className: "field" }, el("span", { className: "field-label", text: "采样预设" }), presetRow),
+                ),
+                el(
+                    "div",
+                    { className: "settings-subgroup" },
+                    el("h4", { className: "settings-subgroup-title", text: "采样参数" }),
+                    pair(temperature, topP),
+                    triple(topK, minP, repeatPenalty),
+                    triple(repeatLastN, presence, frequency),
+                ),
+                el(
+                    "div",
+                    { className: "settings-subgroup" },
+                    el("h4", { className: "settings-subgroup-title", text: "输出与停止词" }),
+                    pair(maxTokens, seed),
+                    el("div", { className: "field" }, el("span", { className: "field-label", text: "停止词" }), stopList, el("div", { className: "row" }, stopInput, button({ label: "添加", onClick: addStop }))),
+                ),
+                el(
+                    "div",
+                    { className: "settings-subgroup" },
+                    el("h4", { className: "settings-subgroup-title", text: "思考模式" }),
+                    pair(effort, thinking),
+                ),
+                el("div", { className: "settings-actions" }, saveButton),
+            ),
         });
     })();
-    const upper = el("div", { className: "grid grid-2" });
-    upper.append(passwordCard, appearanceCard);
-    root.appendChild(generationCard);
-    root.appendChild(providerCards);
-    root.appendChild(upper);
-    if (can("users.write")) {
+    const brandingCard = brandingInfo && can("users.write")
+        ? renderBrandingCard(brandingInfo, signal)
+        : null;
+
+    const siteCard = (() => {
+        if (!can("users.write"))
+            return null;
         let registrationOpen = adminConfig?.registration_open ?? false;
         let docsEnabled = adminConfig?.docs_enabled ?? true;
         let testEnabled = adminConfig?.test_enabled ?? true;
         let apiEnabled = adminConfig?.api_enabled ?? true;
         const registrationSwitch = switchControl({
-            label: "开放注册",
+            ariaLabel: "开放注册",
             checked: registrationOpen,
             onChange: (checked) => {
                 registrationOpen = checked;
             },
         });
         const docsSwitch = switchControl({
-            label: "API 文档",
+            ariaLabel: "API 文档",
             checked: docsEnabled,
             onChange: (checked) => {
                 docsEnabled = checked;
             },
         });
         const testSwitch = switchControl({
-            label: "测试页",
+            ariaLabel: "测试页",
             checked: testEnabled,
             onChange: (checked) => {
                 testEnabled = checked;
             },
         });
         const apiSwitch = switchControl({
-            label: "推理 API",
+            ariaLabel: "推理 API",
             checked: apiEnabled,
             onChange: (checked) => {
                 apiEnabled = checked;
@@ -963,34 +1004,192 @@ export async function render(ctx: Ctx): Promise<HTMLElement> {
         const versionBadge = adminConfig?.gateway_version
             ? badge({ text: `v${adminConfig.gateway_version}`, tone: "neutral" })
             : null;
-        const siteCard = card({
+        return card({
             title: "站点与功能开关",
-            subtitle: "控制注册入口、文档、测试页与推理 API；默认全部开启，保存后立即生效并在重启后保持。品牌标题在「品牌标题、Logo 与图标」中设置。",
+            subtitle: "控制注册入口、文档、测试页与推理 API；保存后立即生效并在重启后保持。",
             actions: versionBadge ?? undefined,
             body: el(
                 "div",
                 { className: "form-grid" },
-                featureRow("开放注册", "允许访客在登录 Modal 中自行注册账号。", registrationSwitch),
-                featureRow("API 文档 /docs", "开放 Swagger UI 与 /openapi.json。", docsSwitch),
-                featureRow("测试页 /test", "开放 /test/ 监控测速页、/monitor/ 与 /test/api/* 遥测接口。", testSwitch),
-                featureRow("推理 API /v1", "开放 OpenAI 兼容接口 /v1/*（关闭不影响网页对话与后台管理）。", apiSwitch),
                 el(
                     "div",
-                    { className: "row", style: { justifyContent: "space-between", alignItems: "center" } },
+                    { className: "settings-subgroup" },
+                    el("h4", { className: "settings-subgroup-title", text: "账号与访问" }),
+                    featureRow("开放注册", "允许访客在登录 Modal 中自行注册账号。", registrationSwitch),
+                ),
+                el(
+                    "div",
+                    { className: "settings-subgroup" },
+                    el("h4", { className: "settings-subgroup-title", text: "功能入口" }),
+                    featureRow("API 文档 /docs", "开放 Swagger UI 与 /openapi.json。", docsSwitch),
+                    featureRow("测试页 /test", "开放 /test/ 监控测速页、/monitor/ 与 /test/api/* 遥测接口。", testSwitch),
+                    featureRow("推理 API /v1", "开放 OpenAI 兼容接口 /v1/*（关闭不影响网页对话与后台管理）。", apiSwitch),
+                ),
+                el(
+                    "div",
+                    { className: "row settings-card-footer", style: { justifyContent: "space-between", alignItems: "center" } },
                     versionNode,
                     saveButton,
                 ),
             ),
         });
-        if (brandingInfo) {
-            root.appendChild(renderBrandingCard(brandingInfo, signal));
+    })();
+
+    const sections: SettingsSection[] = [];
+    const chatCards: HTMLElement[] = [];
+    if (can("settings.write")) {
+        chatCards.push(generationCard);
+    }
+    if (providerCards.length === 1) {
+        chatCards.push(providerCards[0]!);
+    }
+    else if (providerCards.length > 1) {
+        chatCards.push(el("div", { className: "grid grid-2 settings-provider-grid" }, ...providerCards));
+    }
+    if (chatCards.length) {
+        sections.push({
+            id: "chat",
+            label: "对话与生成",
+            description: "默认对话引擎、上游端点与生成参数；保存后下一条消息生效。",
+            icon: "sliders",
+            cards: chatCards,
+        });
+    }
+
+    const appearanceCards: HTMLElement[] = [appearanceCard];
+    if (brandingCard) {
+        appearanceCards.push(brandingCard);
+    }
+    sections.push({
+        id: "appearance",
+        label: "外观与品牌",
+        description: "控制台主题，以及品牌标题、Logo 与浏览器图标。",
+        icon: "monitor",
+        cards: appearanceCards,
+    });
+
+    sections.push({
+        id: "account",
+        label: "账号与安全",
+        description: "当前登录身份、修改密码与退出登录。",
+        icon: "user",
+        cards: [
+            el(
+                "div",
+                { className: "grid grid-2 settings-account-grid" },
+                accountCard,
+                passwordCard,
+            ),
+        ],
+    });
+
+    if (siteCard) {
+        sections.push({
+            id: "site",
+            label: "站点与功能",
+            description: "管理注册入口、API 文档、测试页与推理 API 开关。",
+            icon: "shield",
+            cards: [siteCard],
+        });
+    }
+
+    const layout = el("div", { className: "settings-layout" });
+    const nav = el("div", {
+        className: "settings-nav",
+        attrs: { role: "tablist", "aria-label": "设置分类" },
+    });
+    const panel = el("div", {
+        className: "settings-panel",
+        attrs: { role: "tabpanel", id: "settings-panel" },
+    });
+    layout.append(nav, panel);
+    root.appendChild(layout);
+
+    const buttons = new Map<string, HTMLButtonElement>();
+    let activeId = "";
+
+    function requestedSectionId(): string {
+        const hash = window.location.hash;
+        const queryIndex = hash.indexOf("?");
+        if (queryIndex < 0)
+            return "";
+        return new URLSearchParams(hash.slice(queryIndex + 1)).get("section") ?? "";
+    }
+
+    function selectSection(id: string, updateUrl: boolean): void {
+        const section = sections.find((item) => item.id === id) ?? sections[0];
+        if (!section)
+            return;
+        activeId = section.id;
+        buttons.forEach((buttonNode, sectionId) => {
+            const selected = sectionId === activeId;
+            buttonNode.setAttribute("aria-selected", selected ? "true" : "false");
+            buttonNode.tabIndex = selected ? 0 : -1;
+            buttonNode.classList.toggle("is-active", selected);
+        });
+        panel.setAttribute("aria-labelledby", `settings-tab-${section.id}`);
+        panel.replaceChildren(
+            el(
+                "header",
+                { className: "settings-section-head" },
+                el("span", { className: "settings-section-icon", attrs: { "aria-hidden": "true" } }, icon(section.icon, { size: 18 })),
+                el(
+                    "div",
+                    { className: "settings-section-copy" },
+                    el("h2", { className: "settings-section-title", text: section.label }),
+                    el("p", { className: "settings-section-desc", text: section.description }),
+                ),
+            ),
+            el("div", { className: "settings-section-cards" }, ...section.cards),
+        );
+        if (updateUrl) {
+            history.replaceState(null, "", `#/settings?section=${encodeURIComponent(section.id)}`);
         }
-        const lower = el("div", { className: "grid grid-2" });
-        lower.append(siteCard, accountCard);
-        root.appendChild(lower);
     }
-    else {
-        root.appendChild(accountCard);
+
+    sections.forEach((section) => {
+        const tab = el("button", {
+            className: "settings-nav-btn",
+            attrs: {
+                type: "button",
+                role: "tab",
+                id: `settings-tab-${section.id}`,
+                "aria-controls": "settings-panel",
+                "aria-selected": "false",
+                tabindex: "-1",
+            },
+        });
+        tab.append(icon(section.icon, { size: 17 }), el("span", { text: section.label }));
+        tab.addEventListener("click", () => selectSection(section.id, true));
+        tab.addEventListener("keydown", (event: KeyboardEvent) => {
+            const index = sections.findIndex((item) => item.id === activeId);
+            let nextIndex = -1;
+            if (event.key === "ArrowDown" || event.key === "ArrowRight")
+                nextIndex = (index + 1) % sections.length;
+            else if (event.key === "ArrowUp" || event.key === "ArrowLeft")
+                nextIndex = (index - 1 + sections.length) % sections.length;
+            else if (event.key === "Home")
+                nextIndex = 0;
+            else if (event.key === "End")
+                nextIndex = sections.length - 1;
+            else
+                return;
+            event.preventDefault();
+            const next = sections[nextIndex];
+            if (!next)
+                return;
+            selectSection(next.id, true);
+            buttons.get(next.id)?.focus();
+        });
+        buttons.set(section.id, tab);
+        nav.appendChild(tab);
+    });
+
+    const requested = requestedSectionId();
+    const initialSection = sections.find((item) => item.id === requested)?.id ?? sections[0]?.id ?? "";
+    if (initialSection) {
+        selectSection(initialSection, false);
     }
+
     return root;
 }

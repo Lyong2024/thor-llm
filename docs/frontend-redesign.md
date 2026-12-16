@@ -207,7 +207,10 @@ provider_id, presence_penalty, frequency_penalty, thinking, reasoning_effort, st
 
 ### 4.4 控制台（dashboard）
 
-保留现有 `pages/*` 功能与 hash 路由；仅：
+保留现有 `pages/*` 功能与 hash 路由：
+- `#/settings` 使用左侧分类导航与右侧分区内容，分类为「对话与生成」「外观与品牌」「账号与安全」「站点与功能(管理员)」；生成参数内部按「提示词与预设 / 采样参数 / 输出与停止词 / 思考模式」分组；支持 `#/settings?section=<id>` 深链、ARIA tablist 与方向键切换；移动端分类导航转为横向滚动条。
+- `#/model` 模型库表格显示每个模型的路径列(`row.path`，等宽字换行)及复制路径按钮，卡片副标题标明模型所在目录。
+仅保留以下外壳约定：
 - 品牌标记换成 `whaleLogo()`（`shell.ts` / `app.ts` / `index.html` 标题模板）；favicon `icon.svg` 改为鲸鱼。
 - 配色/圆角对齐 DSH（`tokens.css` 已对齐；主色 `#4d6bfe`，浅/深色都保留）。
 - 移动端：侧栏 drawer 已有，补齐样式（触控尺寸、横向溢出、表格滚动）。

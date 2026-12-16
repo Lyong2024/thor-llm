@@ -182,7 +182,7 @@ GPU 导轨、缺失原因包含传感器名)。
 - 设置弹窗：Grok 风格左右分栏（左侧六个分区导航、右侧内容区；「开发者」用代码图标），分区包括通用 / 显示 / 采样与惩罚 / 工具 / 开发者 / 导入导出，字段契约见 `docs/frontend-redesign.md` §3.2。弹窗内所有控件采用 `box-sizing: border-box` 与统一 38px 高度，数值项使用 `NumberStepper`（−/+ 与输入框组合，无原生 spinner），停止词编辑器输入框与添加按钮同高且 nowrap；栅格使用 `auto-fit minmax()` 避免挤压。
 - 对话过程块：对齐 DSH。CoT 使用 24px `DisclosureRow`（思考图标/标题/首行摘要/展开正文/运行中 shimmer），搜索使用 `WebBlock` 卡片（provider/query/编号来源/安全链接/摘要/320px 滚动/空结果态）；仅在存在实际内容时渲染；历史消息中的系统搜索记录会转换为 assistant 的过程块，保持 `user → assistant(search/reasoning/answer)` 顺序。
 - 侧栏与历史管理：展开态含品牌 Logo、`+ 开启新对话`、历史对话分组列表、历史搜索框；桌面收起后保留 64px 图标栏并显示 Logo/展开/新建/搜索/头像。历史搜索通过 `GET /api/ui/conversations?q=` 同时匹配标题与消息内容（`match_snippet` 高亮摘要）；每条历史通过 `…` 菜单重命名或确认删除；移动端为抽屉。
-- 控制台：保留 `pages/*` 功能与 hash 路由；移动端侧栏 drawer。`#/keys` 与 `#/usage` 使用 DeepSeek Platform 风格，`components/platform/*` 复用控制器，支持管理员/普通用户两种 scope；用量接口支持 `?days=7|14|30`。
+- 控制台：保留 `pages/*` 功能与 hash 路由；移动端侧栏 drawer。`#/keys` 与 `#/usage` 使用 DeepSeek Platform 风格，`components/platform/*` 复用控制器，支持管理员/普通用户两种 scope；用量接口支持 `?days=7|14|30`。`#/model` 模型库显示每个模型路径与复制路径按钮；`#/settings` 按分类导航拆分「对话与生成 / 外观与品牌 / 账号与安全 / 站点与功能」，支持 `?section=` 深链。
 - 完整设计契约：`docs/frontend-redesign.md`、`docs/components.md`。
 
 ## 数据

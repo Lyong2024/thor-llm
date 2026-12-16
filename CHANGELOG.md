@@ -51,6 +51,12 @@ All notable changes to thor-llm are documented here. The format follows
 - Engine synced to upstream `pico-thor-qwen4` v0.10.0 (`8368e68`); native NVFP4 + DFlash2-Agent
   path is preferred (`build/pico-qwen4` + self-contained `cuda13/` runtime), with GGUF fallback
   (`build/thor-engine`) only when native assets are missing or `THOR_FORCE_GGUF=1`.
+- Local model library table now shows each model's on-disk path with a copy-path action and labels
+  the scanned model directory in the card subtitle.
+- Dashboard Settings is reorganized into tabbed categories (对话与生成, 外观与品牌, 账号与安全,
+  admin-only 站点与功能) with a sticky desktop nav, horizontal scrollable mobile tabs, grouped
+  generation/site subsections, ARIA tablist keyboard navigation and `#/settings?section=<id>`
+  deep links.
 - Clipboard legacy fallback now mounts its scratch textarea inside the topmost open `<dialog>` and
   requires focus before `execCommand('copy')`, fixing the copy SVG button in the one-time API key
   reveal dialog on plain HTTP origins (the previous body textarea was inert under a modal dialog,

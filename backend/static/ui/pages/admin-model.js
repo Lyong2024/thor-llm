@@ -1,4 +1,5 @@
 import { api } from "../core/api.js";
+import { copyText } from "../core/clipboard.js";
 import { el, fmtNumber, icon } from "../core/dom.js";
 import { badge } from "../components/badge.js";
 import { button } from "../components/button.js";
@@ -158,6 +159,38 @@ export function render(ctx) {
                         })),
                     },
                     {
+                        header: "路径",
+                        className: "model-path-col",
+                        render: (row) => {
+                            const cell = el("div", { className: "model-path-cell" });
+                            const path = el("code", {
+                                className: "model-path-value mono",
+                                text: row.path,
+                                attrs: {
+                                    title: row.entry && row.entry !== row.path
+                                        ? `${row.path}\n入口: ${row.entry}`
+                                        : row.path,
+                                },
+                            });
+                            const copy = button({
+                                icon: "copy",
+                                variant: "ghost",
+                                size: "sm",
+                                title: "复制模型路径",
+                                ariaLabel: "复制模型路径",
+                                onClick: () => {
+                                    void (async () => {
+                                        const ok = await copyText(row.path);
+                                        toast(ok ? "模型路径已复制" : "复制失败，请手动复制", ok ? "success" : "warning");
+                                    })();
+                                },
+                            });
+                            copy.classList.add("model-path-copy");
+                            cell.append(path, copy);
+                            return cell;
+                        },
+                    },
+                    {
                         header: "大小",
                         align: "right",
                         render: (row) => `${(row.size / 1024 / 1024 / 1024).toFixed(1)} GB${row.shards > 1 ? ` · ${row.shards} 片` : ""}`,
@@ -225,7 +258,7 @@ export function render(ctx) {
         }
         content.appendChild(card({
             title: "模型库",
-            subtitle: `${library.root} · SQLite 保存模型记录，管理员选择后切换默认模型并重启引擎（文件缺失的记录自动隐藏）`,
+            subtitle: `模型所在目录：${library.root} · SQLite 保存模型记录，管理员选择后切换默认模型并重启引擎（文件缺失的记录自动隐藏）`,
             body: libraryBody,
         }));
         if (engineConfig) {

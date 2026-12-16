@@ -89,7 +89,7 @@ thor-llm 后端 :80
   回退；切回 v0.10.0 原生 NVFP4 + DFlash2-Agent 后，车机单流 decode 实测 **276.1 tok/s**（约 11×），
   `1×262K` 档位使用 `THOR_HUGEPAGES=16384`（约 31–32GiB）、`THOR_PLE_CACHE_MB=2048`。
   NVFP4 目录约 46.9GB（其中约 20GB 为磁盘驻留的 PLE ngram 表），`om-partition-manager` 必须保持 masked。
-- 管理员在 **控制台 → 本地模型 → 模型库** 手动选择运行的模型（原生 NVFP4 或任一 GGUF，含融合 Fable NVFP4 与 Fable GGUF 两个条目）；页面展示引擎 badge（`Pico NVFP4` / `llama.cpp GGUF`）与对应引擎说明，SQLite 保存记录、选择与每模型 profile，接口只返回文件仍存在的模型，空态提示同时包含 `/zeekr_map/models`、`/zeekr_data/models`、`/zeekr_data/pico-models`。选择后继续轮询 `/api/ui/model` 直至模型就绪（最多 240 秒），并重启 `thor-engine`。
+- 管理员在 **控制台 → 本地模型 → 模型库** 手动选择运行的模型（原生 NVFP4 或任一 GGUF，含融合 Fable NVFP4 与 Fable GGUF 两个条目）；页面展示引擎 badge（`Pico NVFP4` / `llama.cpp GGUF`）与对应引擎说明、**每个模型所在路径**及复制路径按钮，SQLite 保存记录、选择与每模型 profile，接口只返回文件仍存在的模型，空态提示同时包含 `/zeekr_map/models`、`/zeekr_data/models`、`/zeekr_data/pico-models`。选择后继续轮询 `/api/ui/model` 直至模型就绪（最多 240 秒），并重启 `thor-engine`。
 - 切换接口：`PUT /api/ui/models/default`（需要 `users.write`）；列表：`GET /api/ui/models`（每条记录含 `engine` 与解析后的 `profile`）。
 - 引擎重启由 `/etc/sudoers.d/thor-llm` 限定为只允许 `systemctl restart thor-engine`。
 
@@ -412,6 +412,7 @@ PUT /api/ui/config  {"docs_enabled": false, "test_enabled": false, "api_enabled"
 - 历史对话管理：搜索框带防抖与请求序号防竞态，匹配标题与消息内容（`match_snippet` 摘要高亮）；每条历史右侧 `…` 菜单提供重命名（行内编辑）与删除（确认弹窗），空搜索恢复完整历史列表。
 - 搜索 Provider 网络错误精确分类(TLS/DNS/超时/拒绝/协议/HTTP 状态)并隐藏密钥与 URL query；Tavily/Exa 失败自动尝试 REST 回退；搜索失败以 `scope:"search"` 事件返回，对话页仅在回答上方显示简洁的琥珀色「联网搜索不可用」非阻断提示，详细 TLS/DNS/HTTP 诊断保留在管理后台搜索测试与搜索设置页。
 - 控制台 `#/keys` 与 `#/usage` 采用 DeepSeek Platform 风格（极简白底、黑色主按钮、锁形安全提示、紧凑摘要、表格、一次性密钥弹窗；用量页含 7/14/30 天范围、请求/平均耗时指标切换、趋势图与明细表），并拆分到 `components/platform/*`；普通用户与管理员共用控制器，仅按权限切换数据范围。
+- 控制台 `#/settings` 按类别拆分：左侧分类导航 + 右侧当前分类内容，包含「对话与生成」（对话引擎、上游 provider、「生成参数」内部再分提示词与预设 / 采样参数 / 输出与停止词 / 思考模式）、「外观与品牌」（控制台主题、品牌标题/Logo/favicon）、「账号与安全」（当前身份、修改密码、退出登录）、「站点与功能」（管理员：注册、API 文档、测试页、推理 API），支持 `#/settings?section=...` 深链与方向键/Home/End 切换。
 - 设置弹窗分六个分区（通用 / 显示 / 采样与惩罚 / 工具 / 开发者 / 导入导出），提供 llama.cpp 同类的采样参数：`temperature`、`top_p`、`top_k`、`min_p`、`repeat_penalty`、`repeat_last_n`、`presence_penalty`、`frequency_penalty`、`dynatemp_range`、`dynatemp_exponent`、`xtc_probability`、`xtc_threshold`、`typ_p`、`dry_multiplier`、`dry_base`、`dry_allowed_length`、`dry_penalty_last_n`、`max_tokens`、`seed`、`stop`、`samplers`、`backend_sampling`、`custom_json`，以及系统提示、思考开关与思考强度（`low`/`high`/`xhigh`）、搜索配置、自定义 CSS、导入导出。保存后下一条消息生效，参数随 `/v1/chat/completions` 原样转发给引擎。
 - 代码块按语言高亮（python / js / ts / bash / json / sql / rust / go / c / cpp），高亮在转义之后生成，不引入外部脚本。
 - 设置页提供「精确 / 平衡 / 创造」三档采样预设与「恢复默认」，停止词是逐条 chip 编辑（最多 8 个，回车添加、点 × 删除）。

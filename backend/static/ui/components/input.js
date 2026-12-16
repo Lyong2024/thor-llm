@@ -114,7 +114,7 @@ export function switchControl(options) {
             "aria-checked": checked ? "true" : "false",
         },
     });
-    control.setAttribute("aria-label", options.label ?? "toggle");
+    control.setAttribute("aria-label", options.ariaLabel ?? options.label ?? "toggle");
     control.appendChild(el("span", { className: "switch-knob" }));
     if (checked)
         control.classList.add("is-on");

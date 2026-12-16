@@ -144,6 +144,7 @@ export function checkbox(options: CheckboxOptions): CheckboxField {
 
 export interface SwitchOptions {
   label?: string;
+  ariaLabel?: string;
   checked?: boolean;
   onChange?: (checked: boolean) => void;
   disabled?: boolean;
@@ -164,7 +165,7 @@ export function switchControl(options: SwitchOptions): SwitchField {
       "aria-checked": checked ? "true" : "false",
     },
   });
-  control.setAttribute("aria-label", options.label ?? "toggle");
+  control.setAttribute("aria-label", options.ariaLabel ?? options.label ?? "toggle");
   control.appendChild(el("span", { className: "switch-knob" }));
   if (checked) control.classList.add("is-on");
   if (options.disabled) control.disabled = true;
