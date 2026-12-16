@@ -19,13 +19,23 @@ function legacyCopyText(text: string): boolean {
   area.style.border = "0";
   area.style.opacity = "0";
   area.style.pointerEvents = "none";
-  document.body.appendChild(area);
+  // A modal <dialog> makes the rest of the document inert, so a textarea
+  // appended to <body> cannot receive focus/selection (execCommand("copy")
+  // then silently copies nothing). Mount the scratch textarea inside the
+  // topmost open dialog when one exists.
+  let host: HTMLElement = document.body;
+  if (typeof document.querySelectorAll === "function") {
+    const dialogs = document.querySelectorAll<HTMLDialogElement>("dialog[open]");
+    const top = dialogs.length > 0 ? dialogs[dialogs.length - 1] : undefined;
+    if (top) host = top;
+  }
+  host.appendChild(area);
   let copied = false;
   try {
     area.focus({ preventScroll: true });
     area.select();
     area.setSelectionRange(0, text.length);
-    copied = document.execCommand("copy");
+    copied = document.activeElement === area && document.execCommand("copy");
   } catch {
     copied = false;
   } finally {

@@ -28,10 +28,16 @@ class ClipboardContractTests(unittest.TestCase):
         self.assertIn('document.execCommand("copy")', source)
         self.assertIn("legacyCopyText", source)
         self.assertIn("selectNodeText", source)
+        self.assertIn('dialog[open]', source)
+        self.assertIn("document.activeElement === area", source)
         compiled = _read(STATIC_UI / "core" / "clipboard.js")
         self.assertIn("navigator.clipboard", compiled)
         self.assertIn('document.execCommand("copy")', compiled)
         self.assertIn("isSecureContext", compiled)
+        self.assertIn('dialog[open]', compiled)
+        reveal = _read(FRONTEND / "components" / "platform" / "api-keys" / "key-reveal-dialog.ts")
+        self.assertIn("copyText", reveal)
+        self.assertIn("pf-reveal-copy", reveal)
 
     def test_message_actions_uses_shared_clipboard_and_exposes_actions(self):
         source = _read(FRONTEND / "components" / "chat" / "message-actions.ts")

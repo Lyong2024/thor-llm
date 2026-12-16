@@ -512,6 +512,9 @@ The unpacked package includes a top-level `install.sh`; on the target board run
   them always); assistant messages always show copy/regenerate and keep regenerate on the last
   assistant turn even with a trailing search notice. `core/clipboard.ts` supports HTTPS Clipboard
   API plus an HTTP `execCommand('copy')` fallback and is shared by chat and platform key copy.
+  When a modal `<dialog>` is open, the fallback mounts its scratch textarea inside the topmost
+  open dialog and verifies it received focus before copying, fixing the blank clipboard from the
+  copy SVG button in the one-time API key reveal dialog.
 - Auth/setup/legal modals own `box-sizing:border-box` with fluid widths (400px desktop; 100% with
   12px side margins at ≤480px, 10px at ≤360px), 44px inputs with 16px mobile font, and an eye
   toggle kept inside the field. Logo + site name is a home button in the chat sidebar

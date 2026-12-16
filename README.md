@@ -406,7 +406,7 @@ PUT /api/ui/config  {"docs_enabled": false, "test_enabled": false, "api_enabled"
 - 管理员可在 **控制台 → 本地模型 → 引擎设置** 配置上下文大小、并发槽位、GPU 层数、线程、Batch/UBatch、Flash Attention、KV 缓存类型、Pico 精度、KV RAM Cache 与模型别名；保存写入 `/zeekr_data/thor-llm/config/engine.env`、同步当前选中模型的 `profile_json.runtime` 与 `config/model.env` 并重启引擎，接口 `GET/PUT /api/ui/engine/config`。
 - 设置 Modal 采用 Grok 风格左右分栏（左侧分区导航、右侧内容区，切换分区即复位滚动），「开发者」分区使用代码图标；控件统一 `box-sizing:border-box` 与 38px 高度，数值项使用自研 −/+ 步进器（无原生 spinner），停止词输入与「+ 添加」按钮同高不换行；弹窗已拆分为 `components/settings/*` 模块。
 - 对话过程块对齐 DSH：CoT 使用 24px 紧凑披露行（思考图标 + 思考中/已思考 + 首行预览 + 展开 Markdown），**无 shimmer 抖动**，流式期间点击即可展开并实时原位更新正文；搜索使用 WebBlock 卡片（provider/query + 编号来源 + 安全链接 + 摘要，最高 320px 滚动），无内容时不渲染空块；历史回放同样按 `user → assistant(search/reasoning/answer)` 展示，不再出现原始 system 文本。
-- 消息操作使用 DSH 16px SVG 图标：用户消息 hover 显示复制/编辑（触屏常显），助手消息固定显示复制/重新生成，最后一个助手分组即使尾部有搜索提示也保留重新生成；`core/clipboard.ts` 同时支持 HTTPS Clipboard API 与 HTTP `execCommand('copy')` 降级，用户/助手、API Key 前缀与一次性密钥弹窗复制统一使用。
+- 消息操作使用 DSH 16px SVG 图标：用户消息 hover 显示复制/编辑（触屏常显），助手消息固定显示复制/重新生成，最后一个助手分组即使尾部有搜索提示也保留重新生成；`core/clipboard.ts` 同时支持 HTTPS Clipboard API 与 HTTP `execCommand('copy')` 降级，用户/助手、API Key 前缀与一次性密钥弹窗复制统一使用。降级路径在存在模态 `<dialog>` 时会把临时 textarea 挂到最上层 dialog 内（而非 inert 的 `document.body`）并确认取得焦点后才执行复制，解决新建 API Key 弹窗中点击复制 SVG 按钮看似成功但剪贴板为空的问题。
 - 移动端登录/注册/初始化与法律文档弹窗补齐作用域 `box-sizing:border-box` 与流式宽度（桌面 400px；≤480px 为 100% 卡片、左右 12px；≤360px 左右 10px），输入框 44px/16px 防缩放、密码眼睛按钮保持在输入框内；`auth-info-modal` 同步采用流式宽度。
 - Logo + 站点名整体为“返回对话首页”按钮：对话侧栏 `.chat-brand-home` 与控制台 `.brand` 均带 hover/active 效果并回到 `/`；桌面侧栏收起后保留 64px 图标栏（Logo、展开按钮、开启新对话、搜索与用户头像始终可见），收起状态写入 localStorage；移动端抽屉 300px 滑入 + 遮罩渐变。
 - 历史对话管理：搜索框带防抖与请求序号防竞态，匹配标题与消息内容（`match_snippet` 摘要高亮）；每条历史右侧 `…` 菜单提供重命名（行内编辑）与删除（确认弹窗），空搜索恢复完整历史列表。

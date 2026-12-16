@@ -40,10 +40,11 @@ afterEach(() => {
   savedGlobals.clear();
 });
 
-function makeFakeDom({ execResult = true, throwOnExec = false } = {}) {
+function makeFakeDom({ execResult = true, throwOnExec = false, openDialog = false } = {}) {
   const log = {
     created: [],
     appended: [],
+    appendHosts: [],
     removed: [],
     focused: [],
     selected: [],
@@ -52,6 +53,7 @@ function makeFakeDom({ execResult = true, throwOnExec = false } = {}) {
     execSnapshot: null,
   };
   const bodyChildren = [];
+  const dialogChildren = [];
 
   class FakeHTMLElement {
     constructor(tagName) {
@@ -73,6 +75,7 @@ function makeFakeDom({ execResult = true, throwOnExec = false } = {}) {
     focus(options) {
       this.focusCount += 1;
       log.focused.push({ el: this, options });
+      document.activeElement = this;
     }
 
     select() {
@@ -89,12 +92,15 @@ function makeFakeDom({ execResult = true, throwOnExec = false } = {}) {
     remove() {
       const index = bodyChildren.indexOf(this);
       if (index >= 0) bodyChildren.splice(index, 1);
+      const dialogIndex = dialogChildren.indexOf(this);
+      if (dialogIndex >= 0) dialogChildren.splice(dialogIndex, 1);
       this.isConnected = false;
       log.removed.push(this);
     }
   }
 
   const active = new FakeHTMLElement("button");
+  const dialog = openDialog ? new FakeHTMLElement("dialog") : null;
   const document = {
     activeElement: active,
     body: {
@@ -102,7 +108,11 @@ function makeFakeDom({ execResult = true, throwOnExec = false } = {}) {
         bodyChildren.push(node);
         node.isConnected = true;
         log.appended.push(node);
+        log.appendHosts.push("body");
       },
+    },
+    querySelectorAll(selector) {
+      return selector === "dialog[open]" && dialog ? [dialog] : [];
     },
     createElement(tagName) {
       const node = new FakeHTMLElement(tagName);
@@ -120,19 +130,28 @@ function makeFakeDom({ execResult = true, throwOnExec = false } = {}) {
         selectionStart: area?.selectionStart,
         selectionEnd: area?.selectionEnd,
         bodyTags: bodyChildren.map((node) => node.tagName),
+        dialogTags: dialogChildren.map((node) => node.tagName),
         activeTag: document.activeElement?.tagName,
       };
       if (throwOnExec) throw new Error("execCommand denied");
       return execResult;
     },
   };
+  if (dialog) {
+    dialog.appendChild = (node) => {
+      dialogChildren.push(node);
+      node.isConnected = true;
+      log.appended.push(node);
+      log.appendHosts.push("dialog");
+    };
+  }
 
   function install() {
     setGlobal("document", document);
     setGlobal("HTMLElement", FakeHTMLElement);
   }
 
-  return { document, active, log, bodyChildren, install };
+  return { document, active, log, bodyChildren, dialogChildren, dialog, install };
 }
 
 test("clipboard: secure context uses navigator.clipboard.writeText", async () => {
@@ -185,6 +204,28 @@ test("clipboard: insecure HTTP path selects exact textarea text and returns true
   assert.equal(dom.active.focusCount, 1);
   assert.equal(dom.log.focused.at(-1).el, dom.active);
   assert.deepEqual(dom.log.focused.at(-1).options, { preventScroll: true });
+});
+
+test("clipboard: legacy fallback focuses scratch textarea inside open modal dialog", async () => {
+  const dom = makeFakeDom({ execResult: true, openDialog: true });
+  dom.install();
+  setGlobal("window", { isSecureContext: false });
+  setGlobal("navigator", { clipboard: undefined });
+
+  const ok = await clipboard.copyText("modal api key");
+  assert.equal(ok, true);
+  assert.deepEqual(dom.log.appendHosts, ["dialog"]);
+  assert.equal(dom.bodyChildren.length, 0);
+  assert.equal(dom.dialogChildren.length, 0);
+  const snap = dom.log.execSnapshot;
+  assert.equal(snap.area.tagName, "textarea");
+  assert.equal(snap.text, "modal api key");
+  assert.equal(snap.selected, true);
+  assert.equal(snap.activeTag, "textarea");
+  assert.deepEqual(snap.dialogTags, ["textarea"]);
+  assert.deepEqual(snap.bodyTags, []);
+  assert.equal(dom.log.focused.at(-1).el, dom.active);
+  assert.equal(dom.document.activeElement, dom.active);
 });
 
 test("clipboard: navigator.clipboard absent on insecure origin falls back to execCommand", async () => {
