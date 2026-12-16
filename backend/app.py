@@ -591,6 +591,7 @@ def _public_search(user_id: int) -> list[dict[str, Any]]:
         out.append(
             {
                 "provider": name,
+                "api_key": key,
                 "has_key": bool(key),
                 "usable": usable,
                 "mcp_url": mcp_url,

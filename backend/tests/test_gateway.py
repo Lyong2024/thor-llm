@@ -576,6 +576,12 @@ class GatewayTests(unittest.TestCase):
         self.assertTrue(tavily["usable"])
         self.assertTrue(tavily["active"])
         self.assertTrue(tavily["has_key"])
+        self.assertEqual(tavily["api_key"], "k-tavily")
+        reloaded = self.client.get("/api/ui/search").json()
+        self.assertEqual(
+            next(item for item in reloaded["providers"] if item["provider"] == "tavily")["api_key"],
+            "k-tavily",
+        )
 
         enabled = self.client.put(
             "/api/ui/settings",
@@ -639,7 +645,29 @@ class GatewayTests(unittest.TestCase):
         self.assertEqual(cleared.status_code, 200, cleared.text)
         self.assertEqual(cleared.json()["valid_count"], 0)
         self.assertFalse(cleared.json()["enabled"])
+        cleared_exa = next(item for item in cleared.json()["providers"] if item["provider"] == "exa")
+        self.assertEqual(cleared_exa["api_key"], "")
+        self.assertFalse(cleared_exa["has_key"])
         self.assertFalse(self.client.get("/api/ui/settings").json()["search_enabled"])
+
+    def test_search_key_payload_scoped_to_owner(self):
+        self._setup_admin()
+        self._login("admin", "admin-pass-1")
+        saved = self.client.put(
+            "/api/ui/search",
+            json={"provider": "tavily", "api_key": "k-admin-secret", "active": True},
+        )
+        self.assertEqual(saved.status_code, 200, saved.text)
+        created = self.client.post(
+            "/api/ui/users",
+            json={"username": "alice", "password": "alice-pass-1", "role": "user"},
+        )
+        self.assertIn(created.status_code, (200, 201), created.text)
+        self.client.post("/api/ui/logout")
+        self._login("alice", "alice-pass-1")
+        other = self.client.get("/api/ui/search").json()
+        self.assertTrue(all(item["api_key"] == "" for item in other["providers"]))
+        self.assertTrue(all(not item["has_key"] for item in other["providers"]))
 
     def test_usage_days_range(self):
         self._setup_admin()

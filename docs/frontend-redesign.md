@@ -196,7 +196,7 @@ provider_id, presence_penalty, frequency_penalty, thinking, reasoning_effort, st
 1. **通用**：主题（system/light/dark）、系统提示词（textarea）、显示系统提示词、粘贴长文本转附件长度、回车发送。
 2. **显示**：显示生成统计、思考中显示、用户消息 Markdown、思考 Markdown、代码块全高、禁用自动滚动、桌面常显侧边栏、显示原始模型名、显示精度信息、显示模型标签、显示构建版本。
 3. **采样与惩罚**：temperature、top_p、top_k、min_p、repeat_penalty、repeat_last_n、presence_penalty、frequency_penalty、dynatemp_range、dynatemp_exponent、xtc_probability、xtc_threshold、typ_p、dry_multiplier、dry_base、dry_allowed_length、dry_penalty_last_n、max_tokens、seed、stop（chip 编辑 ≤8）、samplers、backend_sampling、思考开关 + reasoning_effort（low/high/xhigh）、预设（精确/平衡/创造/恢复默认）。每个字段带提示。
-4. **工具**：联网搜索总开关（`search_enabled`）+ 多源策略（`search_mode`：random/merge）+ 搜索源/MCP 配置（`/api/ui/search` 返回 `{providers, valid_count, enabled, mode}`；tavily / brave / exa / bocha / custom MCP URL + tool_name + API key；可同时启用多个有效搜索源，未配置有效密钥/地址的源不可启用；无有效源时禁止开启搜索）。
+4. **工具**：联网搜索总开关（`search_enabled`）+ 多源策略（`search_mode`：random/merge）+ 搜索源/MCP 配置（`/api/ui/search` 返回 `{providers, valid_count, enabled, mode}`；tavily / brave / exa / bocha / custom MCP URL + tool_name + API key；可同时启用多个有效搜索源，未配置有效密钥/地址的源不可启用；无有效源时禁止开启搜索）。搜索源与 MCP 的 API Key 输入框回填已保存密钥并默认 `type=password` 掩码显示，右侧眼睛 SVG 按钮切换显隐；清空并保存移除密钥；复用 `components/input.ts` 的 `withSecretToggle`，设置弹窗工具分区与「网络搜索」页行为一致。
 5. **开发者**：自定义 JSON（`custom_json`，校验 JSON object）、自定义 CSS（`custom_css`）、对话引擎/上游选择（`provider_id`，来自 `/api/ui/providers`）。
 6. **导入/导出**：导出设置 JSON、导入设置 JSON、导出当前对话（不提供对话导入）。
 

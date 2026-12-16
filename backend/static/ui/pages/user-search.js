@@ -249,9 +249,10 @@ export async function render(ctx) {
             label: "API Key",
             name: `${provider.provider}-key`,
             type: "password",
-            placeholder: provider.has_key ? "已保存，留空保持不变" : "请输入 API Key",
+            value: provider.api_key ?? "",
+            placeholder: "请输入 API Key",
             autocomplete: "off",
-            hint: provider.has_key ? "已存在密钥，留空不会覆盖。" : "保存后仅显示是否已配置。",
+            hint: "密钥默认隐藏，点击眼睛按钮显示/隐藏；清空后保存将移除已保存密钥。",
         });
         fields.appendChild(keyField);
         let mcpField = null;
@@ -282,12 +283,15 @@ export async function render(ctx) {
             void (async () => {
                 const body = { provider: provider.provider, active: provider.active };
                 const key = keyField.control.value.trim();
-                if (key)
-                    body.api_key = key;
+                body.api_key = key;
                 if (mcpField)
                     body.mcp_url = mcpField.control.value.trim();
                 if (toolField)
                     body.tool_name = toolField.control.value.trim();
+                const mcpUrl = mcpField ? mcpField.control.value.trim() : provider.mcp_url.trim();
+                const usable = isCustom ? /^https?:\/\//i.test(mcpUrl) : Boolean(key);
+                if (!usable)
+                    body.active = false;
                 saveButton.disabled = true;
                 try {
                     await putSearch(body);

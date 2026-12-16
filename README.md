@@ -361,6 +361,7 @@ PUT /api/ui/config  {"docs_enabled": false, "test_enabled": false, "api_enabled"
   - `random`(默认):每次搜索从所有已启用有效源中随机选择一个;该源失败时自动切换到下一个有效源。
   - `merge`:并发查询所有已启用有效源,按 URL/标题去重合并结果(最多 8 条),单个源失败不影响其他源结果。
 - 接口:`GET /api/ui/search` 返回 `{providers, valid_count, enabled, mode}`;`PUT /api/ui/search` 保存单个搜索源配置并返回最新状态;provider 增加 `usable` 字段。`GET/PUT /api/ui/settings` 增加 `search_mode`。
+- **密钥显示**:已保存的搜索/MCP API Key 只返回给已认证的所属用户(服务端 Fernet 加密存储,`/api/ui/*` 响应 `Cache-Control:no-store`);「网络搜索」页和设置弹窗「工具」分区的密钥输入框默认以 `type=password` 掩码显示实际已保存值,点击眼睛 SVG 按钮切换明文/掩码,不再显示空输入框;清空后保存会移除该密钥并自动停用无有效密钥的搜索源。同组件也用于账户密码、用户管理密码与上游 Provider API Key 输入框。
 
 ## CI 与一键部署包
 

@@ -16,6 +16,7 @@ API Key、`/v1`、`/docs`、`/test` 与车机部署配置。
 | HTTPS | **未在车机启用(需证书)** | 车机当前 `http://192.168.50.88:80` 明文;已提供可选 TLS 启动、Cookie Secure、HSTS 与文档步骤,详见 §3 |
 | 默认管理入口 | 安全 | 无默认密码,首次启动必须初始化管理员;setup/register 事务内防止重复初始化 |
 | API Key | 安全 | `sk-thor-` 高熵随机值,只显示一次,服务端仅存 SHA-256;`/v1` 通过后剥离 Authorization 再转发到回环引擎 |
+| 搜索/MCP 密钥 | 已加固 | Fernet 加密存储;`GET /api/ui/search` 仅向已登录的所属用户返回其自己的密钥用于掩码输入框与眼睛显示,响应默认 `Cache-Control:no-store`,不向其他用户或错误日志输出 |
 | 权限边界 | 安全 | 后端 `_permission` 逐路由校验 RBAC;普通用户访问管理 API 返回 403;对话按 user_id 校验归属 |
 | Caddy / 多余端口 | 安全 | 已移除 Caddy 与 8092;仅 `0.0.0.0:80` 对外,引擎 `127.0.0.1:8091` 仅回环 |
 

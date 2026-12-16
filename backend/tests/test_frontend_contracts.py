@@ -289,6 +289,40 @@ class AuthLayoutAndBrandContractTests(unittest.TestCase):
         compiled = _read(STATIC_UI / "core" / "search-errors.js")
         self.assertIn("formatSearchError", compiled)
 
+    def test_secret_inputs_reveal_saved_search_keys_with_eye_toggle(self):
+        input_ts = _read(FRONTEND / "components" / "input.ts")
+        for needle in ("withSecretToggle", "secret-input", "secret-toggle", "eyeOff", "aria-pressed"):
+            self.assertIn(needle, input_ts)
+        self.assertIn('options.type ?? "text") === "password"', input_ts)
+        user_search = _read(FRONTEND / "pages" / "user-search.ts")
+        self.assertIn("api_key: string", user_search)
+        self.assertIn("value: provider.api_key", user_search)
+        self.assertIn("body.api_key = key", user_search)
+        self.assertIn("if (!usable) body.active = false", user_search)
+        self.assertNotIn("留空保持不变", user_search)
+        self.assertNotIn("留空不会覆盖", user_search)
+        tools = _read(FRONTEND / "components" / "settings" / "sections" / "tools-search-row.ts")
+        self.assertIn("withSecretToggle", tools)
+        self.assertIn("keyInput.value = state.api_key", tools)
+        self.assertIn("body.api_key = key", tools)
+        self.assertIn("if (!usable) body.active = false", tools)
+        self.assertNotIn("留空保持不变", tools)
+        self.assertNotIn("留空不会覆盖", tools)
+        types = _read(FRONTEND / "components" / "settings" / "types.ts")
+        self.assertIn("api_key: string", types)
+        app_css = _read(FRONTEND / "styles" / "app.css")
+        settings_css = _read(FRONTEND / "styles" / "settings.css")
+        for css in (app_css, settings_css):
+            self.assertIn(".secret-input", css)
+            self.assertIn(".secret-toggle", css)
+        compiled_input = _read(STATIC_UI / "components" / "input.js")
+        for needle in ("withSecretToggle", "secret-toggle", "eyeOff"):
+            self.assertIn(needle, compiled_input)
+        compiled_user_search = _read(STATIC_UI / "pages" / "user-search.js")
+        self.assertIn("body.api_key = key", compiled_user_search)
+        compiled_tools = _read(STATIC_UI / "components" / "settings" / "sections" / "tools-search-row.js")
+        self.assertIn("withSecretToggle", compiled_tools)
+
 
 class HtmlCspContractTests(unittest.TestCase):
     HTML_FILES = (

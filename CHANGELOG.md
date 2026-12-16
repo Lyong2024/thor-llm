@@ -51,6 +51,12 @@ All notable changes to thor-llm are documented here. The format follows
 - Engine synced to upstream `pico-thor-qwen4` v0.10.0 (`8368e68`); native NVFP4 + DFlash2-Agent
   path is preferred (`build/pico-qwen4` + self-contained `cuda13/` runtime), with GGUF fallback
   (`build/thor-engine`) only when native assets are missing or `THOR_FORCE_GGUF=1`.
+- Search/MCP API keys are now prefilled in masked password inputs with an eye SVG toggle in both
+  Web Search page and Settings → Tools; `GET /api/ui/search` returns the current user's own
+  `api_key` so the saved value can be revealed instead of showing an empty field. Clearing the
+  field and saving removes the stored key and disables an affected active provider. Shared
+  `withSecretToggle` also adds reveal toggles to account/admin password inputs and upstream
+  provider API keys.
 - DeepSeek-style sidebar refresh: desktop collapse now keeps a 64px logo rail (logo, expand, new
   chat, search, avatar) instead of hiding the sidebar; the new-chat button uses a plus SVG icon and
   **开启新对话**; history is grouped by date and has a visible search field with clear button.

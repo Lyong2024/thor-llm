@@ -102,6 +102,49 @@
   opacity: 0.8;
 }
 
+/* Password / API key inputs inside settings modal ---------------------- */
+
+.sm-panel .secret-input {
+  position: relative;
+  display: flex;
+  align-items: center;
+  width: 100%;
+  min-width: 0;
+}
+
+.sm-panel .secret-input .control {
+  width: 100%;
+  padding-right: 42px;
+}
+
+.sm-panel .secret-toggle {
+  position: absolute;
+  right: 4px;
+  top: 50%;
+  display: grid;
+  place-items: center;
+  width: 30px;
+  height: 30px;
+  padding: 0;
+  border: 0;
+  border-radius: 8px;
+  background: transparent;
+  color: var(--muted);
+  cursor: pointer;
+  transform: translateY(-50%);
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.sm-panel .secret-toggle:hover {
+  background: var(--surface);
+  color: var(--text);
+}
+
+.sm-panel .secret-toggle:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
 .sm-panel input[type="number"] {
   appearance: textfield;
   -moz-appearance: textfield;

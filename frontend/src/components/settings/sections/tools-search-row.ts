@@ -3,6 +3,7 @@ import { clear, el } from "../../../core/dom.js";
 import { button } from "../../button.js";
 import { toast } from "../../toast.js";
 import { fieldControl } from "../controls.js";
+import { withSecretToggle } from "../../input.js";
 import { formatSearchError } from "../../../core/search-errors.js";
 import { errorText, providerLabel } from "../shared.js";
 import type {
@@ -42,8 +43,13 @@ export function buildSearchRow(
     attrs: {
       type: "password",
       autocomplete: "off",
-      placeholder: state.has_key ? "已保存，留空保持不变" : "请输入 API Key",
+      placeholder: "请输入 API Key",
     },
+  });
+  keyInput.value = state.api_key ?? "";
+  let keyDirty = false;
+  keyInput.addEventListener("input", () => {
+    keyDirty = true;
   });
 
   let mcpInput: HTMLInputElement | null = null;
@@ -66,8 +72,8 @@ export function buildSearchRow(
     { className: "sm-search-fields" },
     fieldControl(
       "API Key",
-      keyInput,
-      state.has_key ? "已保存密钥，留空不会覆盖。" : "保存后仅显示是否已配置。",
+      withSecretToggle(keyInput, "API Key"),
+      "密钥默认隐藏，点击眼睛按钮显示/隐藏；清空后保存将移除已保存密钥。",
     ),
   );
   if (mcpInput && toolInput) {
@@ -118,7 +124,8 @@ export function buildSearchRow(
     const tip = state.usable ? "启用该搜索源（可同时启用多个）" : "请先填写并保存有效的密钥 / 地址后才能启用";
     checkbox.title = tip;
     enableLabel.title = tip;
-    keyInput.placeholder = state.has_key ? "已保存，留空保持不变" : "请输入 API Key";
+    keyInput.placeholder = "请输入 API Key";
+    if (!keyDirty) keyInput.value = state.api_key ?? "";
     paintBadges();
   }
   runtime.registerRowPainter(paintRow);
@@ -161,14 +168,18 @@ export function buildSearchRow(
   async function saveRow(): Promise<void> {
     const body: SearchPutBody = { provider: state.provider, active: state.active };
     const key = keyInput.value.trim();
-    if (key) body.api_key = key;
-    if (mcpInput) body.mcp_url = mcpInput.value.trim();
+    body.api_key = key;
+    const mcpUrl = mcpInput ? mcpInput.value.trim() : state.mcp_url.trim();
+    if (mcpInput) body.mcp_url = mcpUrl;
     if (toolInput) body.tool_name = toolInput.value.trim();
+    const usable = state.provider === "custom" ? /^https?:\/\//i.test(mcpUrl) : Boolean(key);
+    if (!usable) body.active = false;
     saveBtn.disabled = true;
     try {
       const result = await api<SearchState>("/api/ui/search", { method: "PUT", body });
+      keyDirty = false;
       runtime.applyState(result);
-      keyInput.value = "";
+      keyInput.value = state.api_key ?? "";
       toast(`${providerLabel(state.provider)} 配置已保存`, "success");
     } catch (error) {
       toast(`保存失败：${errorText(error)}`, "danger");

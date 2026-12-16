@@ -22,6 +22,7 @@ export interface ProviderInfo {
 
 export interface SearchProviderState {
   provider: string;
+  api_key: string;
   has_key: boolean;
   usable: boolean;
   mcp_url: string;

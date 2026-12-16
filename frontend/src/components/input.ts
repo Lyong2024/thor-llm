@@ -1,4 +1,4 @@
-import { el } from "../core/dom.js";
+import { el, icon } from "../core/dom.js";
 
 export interface InputOptions {
   label?: string;
@@ -16,6 +16,35 @@ export interface InputOptions {
 }
 
 export type InputField = HTMLElement & { control: HTMLInputElement };
+
+export function withSecretToggle(control: HTMLInputElement, label = "密码"): HTMLElement {
+  const wrapper = el("div", { className: "secret-input" });
+  const toggle = el("button", {
+    className: "secret-toggle",
+    attrs: {
+      type: "button",
+      "aria-label": `显示${label}`,
+      title: `显示${label}`,
+      "aria-pressed": "false",
+    },
+  });
+  let visible = false;
+  const paint = (): void => {
+    toggle.replaceChildren(icon(visible ? "eyeOff" : "eye", { size: 17 }));
+    const text = visible ? `隐藏${label}` : `显示${label}`;
+    toggle.setAttribute("aria-label", text);
+    toggle.setAttribute("title", text);
+    toggle.setAttribute("aria-pressed", visible ? "true" : "false");
+    control.type = visible ? "text" : "password";
+  };
+  toggle.addEventListener("click", () => {
+    visible = !visible;
+    paint();
+  });
+  paint();
+  wrapper.append(control, toggle);
+  return wrapper;
+}
 
 function fieldLabel(text: string): HTMLElement {
   return el("span", { className: "field-label", text });
@@ -43,7 +72,11 @@ export function input(options: InputOptions): InputField {
   if (options.value !== undefined) control.value = String(options.value);
   if (options.disabled) control.disabled = true;
   if (options.onInput) control.addEventListener("input", () => options.onInput?.(control.value));
-  field.appendChild(control);
+  if ((options.type ?? "text") === "password") {
+    field.appendChild(withSecretToggle(control, options.label ?? "密码"));
+  } else {
+    field.appendChild(control);
+  }
   if (options.hint) field.appendChild(el("span", { className: "field-hint", text: options.hint }));
   exposeControl(field, control);
   return field;

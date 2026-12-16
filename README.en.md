@@ -461,6 +461,13 @@ single-active-provider restriction is removed):
 - APIs: `GET /api/ui/search` returns `{providers, valid_count, enabled, mode}`;
   `PUT /api/ui/search` saves one provider and returns the updated state; each provider includes
   `usable`. `GET/PUT /api/ui/settings` includes `search_mode`.
+- **Secret display**: saved search/MCP API keys are returned only to their authenticated owner
+  (Fernet-encrypted at rest; `/api/ui/*` responses use `Cache-Control:no-store`). The Web Search
+  page and Settings → Tools key inputs prefill the saved value as `type=password` and toggle
+  between masked/plain text with an eye SVG button instead of rendering a contradictory blank
+  field; clearing the field and saving removes the stored key and disables providers that no
+  longer have a valid key. The same shared secret-input control is used for account passwords,
+  admin user password fields and upstream provider API keys.
 
 ## CI and one-click package
 
