@@ -1,0 +1,17 @@
+cff-version: 1.2.0
+message: "If you use thor-llm in research or deployment, please cite this repository."
+title: "thor-llm"
+abstract: "Local LLM appliance for NVIDIA DRIVE Thor: CUDA engine, FastAPI gateway, and TypeScript chat console."
+type: software
+version: "0.1.0"
+date-released: "2026-12-15"
+license: MIT
+authors:
+  - name: "thor-llm contributors"
+keywords:
+  - llm
+  - llama.cpp
+  - nvidia-thor
+  - fastapi
+  - typescript
+  - local-inference

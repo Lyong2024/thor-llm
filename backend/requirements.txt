@@ -1,0 +1,5 @@
+fastapi==0.168.0
+uvicorn==0.56.0
+httpx==0.29.0
+cryptography==51.0.1
+websockets==15.0.1

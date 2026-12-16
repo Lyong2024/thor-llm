@@ -1,0 +1,16 @@
+[Unit]
+Description=Set custom IP and remount partitions
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+User=root
+Group=root
+ExecStart=/etc/init.d/set-ip start
+Nice=-15
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target
+

@@ -1,0 +1,73 @@
+name: CI and Deploy Package
+
+on:
+  push:
+    branches: [master, main]
+    tags: ["v*"]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v4
+        with:
+          version: 12.29.0
+          run_install: false
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "pnpm"
+          cache-dependency-path: frontend/pnpm-lock.yaml
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install backend dependencies
+        run: python -m pip install --upgrade pip && python -m pip install -r backend/requirements.txt
+
+      - name: Install frontend dependencies
+        run: cd frontend && pnpm install --frozen-lockfile
+
+      - name: All project tests (backend + Node runtime + frontend + syntax)
+        run: python backend/tests/run_all.py
+
+      - name: Build one-click deployment package
+        env:
+          SKIP_FRONTEND_BUILD: "1"
+        run: bash backend/scripts/package.sh "${GITHUB_REF_NAME:-local}"
+
+      - name: Upload deployment package artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: thor-llm-deploy-package
+          path: |
+            temp/dist/thor-llm-deploy-*.tar.gz
+            temp/dist/thor-llm-deploy-*.tar.gz.sha256
+          if-no-files-found: error
+
+      - name: Publish release for version tags
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_REF_NAME}"
+          files=(temp/dist/thor-llm-deploy-*.tar.gz temp/dist/thor-llm-deploy-*.tar.gz.sha256)
+          if gh release view "$tag" >/dev/null 2>&1; then
+            gh release upload "$tag" "${files[@]}" --clobber
+          else
+            gh release create "$tag" "${files[@]}" --title "thor-llm $tag" --generate-notes
+          fi

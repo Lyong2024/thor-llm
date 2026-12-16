@@ -1,0 +1,17 @@
+{
+  "name": "thor-ui",
+  "private": true,
+  "type": "module",
+  "packageManager": "pnpm@12.29.0",
+  "scripts": {
+    "build": "node build.mjs",
+    "typecheck": "tsc --noEmit"
+  },
+  "devDependencies": {
+    "typescript": "^5.9.0"
+  },
+  "dependencies": {
+    "katex": "^0.19.1",
+    "pdfjs-dist": "^6.5.438"
+  }
+}

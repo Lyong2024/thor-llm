@@ -1,0 +1,42 @@
+#!/bin/bash
+PD=/zeekr_data/llm/persist
+if [ -f "$PD/99-nv_enx_default.network" ]; then
+    cp -f "$PD/99-nv_enx_default.network" /etc/systemd/network/99-nv_enx_default.network
+    chmod 644 /etc/systemd/network/99-nv_enx_default.network
+fi
+dev=$(ls /sys/class/net | grep -E '^enx' | head -n 1)
+if [ -n "$dev" ]; then
+    ip link set "$dev" up
+    ip addr del 10.0.0.2/24 dev "$dev" 2>/dev/null || true
+    ip addr add 192.168.50.88/24 dev "$dev" 2>/dev/null || true
+    ip route del default 2>/dev/null || true
+    ip route add default via 192.168.50.1 dev "$dev"
+fi
+
+echo "nvidia:nvidia" | chpasswd
+
+systemctl stop ap om-partition-manager ctx_store du_auth du_decomp dubhc_plugin dulink_router dumaster dutii nv_nvlog_mgr_daemon mcu_log logrotate logrotate.timer fwupd-refresh alpha-zdi-ota
+
+systemctl mask ap om-partition-manager ctx_store du_auth du_decomp dubhc_plugin dulink_router dumaster dutii nv_nvlog_mgr_daemon mcu_log logrotate logrotate.timer fwupd-refresh alpha-zdi-ota
+
+mv /etc/systemd/system//ap.service /etc/systemd/system/ap.service.bak
+mv /etc/systemd/system/multi-user.target.wants/om-partition-manager.service /etc/systemd/system/multi-user.target.wants/om-partition-manager.service.bak
+
+echo 3 > /proc/sys/vm/drop_caches
+
+timedatectl set-timezone Asia/Shanghai
+timedatectl set-ntp true
+
+ln -sf /zeekr_data/homelab/docker/bin/docker /usr/local/bin/docker 2>/dev/null || true
+
+sync
+
+# 1Panel lives on /zeekr_data. Cold boot drops /etc and the /usr/local/bin mount.
+if [ -x /zeekr_data/homelab/persist/1panel-boot.sh ]; then
+    /zeekr_data/homelab/persist/1panel-boot.sh || true
+fi
+
+# thor-llm cold-boot chain (idempotent, non-blocking)
+if [ -x /zeekr_data/llm/persist/thor-restore.sh ]; then
+    nohup bash /zeekr_data/llm/persist/thor-restore.sh >> /zeekr_data/llm/persist/thor-restore.log 2>&1 &
+fi

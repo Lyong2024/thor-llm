@@ -1,0 +1,15 @@
+__pycache__/
+*.pyc
+.git/
+frontend/node_modules/
+backend/engine/build/
+backend/engine/cuda13/
+backend/engine/models/
+temp/
+state.sqlite
+secret.key
+bootstrap.txt
+startup.log
+*.log
+.dev/
+.dev.log

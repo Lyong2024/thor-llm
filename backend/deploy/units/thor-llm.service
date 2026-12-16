@@ -1,0 +1,32 @@
+[Unit]
+Description=thor-llm backend (FastAPI chat, dashboard, RBAC, API keys, usage, /v1 proxy; public 80, optional TLS)
+After=network-online.target thor-engine.service
+Wants=network-online.target
+
+[Service]
+Type=simple
+User=nvidia
+Group=nvidia
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+WorkingDirectory=/zeekr_data/thor-llm/backend
+EnvironmentFile=-/etc/thor-llm/backend.env
+Environment=THOR_HOST=0.0.0.0
+Environment=THOR_PORT=80
+Environment=THOR_ENGINE_URL=http://127.0.0.1:8091
+Environment=THOR_ENGINE_WEB=/zeekr_data/thor-llm/engine/web
+Environment=THOR_DB=/zeekr_data/thor-llm/state.sqlite
+Environment=THOR_SECRET=/zeekr_data/thor-llm/secret.key
+Environment=THOR_UI_DIR=/zeekr_data/thor-llm/backend/static/ui
+Environment=THOR_TEMPLATES_DIR=/zeekr_data/thor-llm/backend/templates
+Environment=PYTHONPATH=/zeekr_data/thor-llm/py:/zeekr_data/thor-llm/backend
+ExecStart=/usr/bin/python3 /zeekr_data/thor-llm/backend/serve.py
+Restart=on-failure
+RestartSec=2
+TimeoutStopSec=8
+KillMode=mixed
+UMask=0077
+StandardOutput=journal
+StandardError=journal
+
+[Install]
+WantedBy=multi-user.target
