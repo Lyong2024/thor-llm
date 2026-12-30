@@ -11,7 +11,7 @@
     "typescript": "^5.9.0"
   },
   "dependencies": {
-    "katex": "^0.19.1",
+    "katex": "^0.19.4",
     "pdfjs-dist": "^6.5.438"
   }
 }
